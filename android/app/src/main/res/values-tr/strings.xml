@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">Multigravity</string>
+    <string name="pair_title">Cihaz Eşleştirme</string>
+    <string name="conversations_title">Sohbetler</string>
+    <string name="chat_placeholder">Multigravity\'ye talimat gönderin...</string>
+    <string name="send">Gönder</string>
+    <string name="stop">Durdur</string>
+    <string name="proceed">Devam Et</string>
+    <string name="approve">Onayla</string>
+    <string name="reject">Reddet</string>
+    <string name="channel_task_status">Antigravity Görev Bildirimleri</string>
+    <string name="channel_task_status_desc">Agent görevleri için gerçek zamanlı durum güncellemeleri, araç çağrıları ve tamamlanma bildirimleri</string>
+    <string name="channel_live_activity">Canlı Etkinlik Bildirimleri</string>
+    <string name="channel_live_activity_desc">Dinamik kilit ekranı ve durum çubuğu ilerleme kartları</string>
+    <string name="channel_approval">Onaylar ve Manuel Doğrulamalar</string>
+    <string name="channel_approval_desc">Kullanıcı izni veya onayı gerektiren yüksek öncelikli uyarılar</string>
+    <string name="widget_quota_label">Kota Monitörü</string>
+    <string name="widget_quota_description">Ana ekranda 5 saatlik ve 7 günlük kota durumunu, sıfırlama geri sayımını ve aktif sohbetleri takip edin.</string>
+    <string name="widget_agent_label">Aktif Sohbetler</string>
+    <string name="widget_agent_description">Ana ekranda onay bekleyen ve çalışan Agent görevlerini izleyin, tek dokunuşla sohbete geçin.</string>
+    <string name="widget_action_refresh">Yenile</string>
+    <string name="tile_pending_approval_label">Onay Bekliyor</string>
+    <string name="tile_quick_new_chat_label">Hızlı Yeni</string>
+    <string name="tile_active_session_label">Etkin Oturum</string>
+</resources>

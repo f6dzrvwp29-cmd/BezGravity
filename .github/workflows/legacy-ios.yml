@@ -1,0 +1,51 @@
+name: BezGravity Legacy
+on:
+  push:
+    branches: [main]
+    paths: ["ios-legacy/**", ".github/workflows/legacy-ios.yml"]
+  workflow_dispatch:
+    inputs:
+      build_legacy:
+        description: "Build actual iOS 13/14 archive on a trusted Xcode 15.4 self-hosted Mac"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  hosted-smoke:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          sudo xcode-select --switch /Applications/Xcode_27.3.app/Contents/Developer
+          xcodebuild -version
+          # Syntax/archive smoke test only. Hosted Xcode 27 cannot verify iOS 13/14.
+          xcodebuild -project ios-legacy/BezGravityLegacy.xcodeproj -scheme BezGravityLegacy             -configuration Release -destination 'generic/platform=iOS'             IPHONEOS_DEPLOYMENT_TARGET=15.0 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO             -derivedDataPath "$RUNNER_TEMP/bez-legacy-smoke" build
+  legacy:
+    if: github.event_name == 'workflow_dispatch' && inputs.build_legacy && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, macOS, xcode-15-4]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Archive with Xcode 15.4
+        run: |
+          set -euo pipefail
+          xcodebuild -version | grep 'Xcode 15.4'
+          xcodebuild -project ios-legacy/BezGravityLegacy.xcodeproj -scheme BezGravityLegacy             -configuration Release -destination 'generic/platform=iOS'             -archivePath "$RUNNER_TEMP/BezGravityLegacy.xcarchive"             IPHONEOS_DEPLOYMENT_TARGET=13.0 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO archive
+          APP="$RUNNER_TEMP/BezGravityLegacy.xcarchive/Products/Applications/BezGravityLegacy.app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist")" = "13.0"
+          STAGE="$(mktemp -d)"
+          mkdir -p "$STAGE/Payload" "$GITHUB_WORKSPACE/dist"
+          cp -a "$APP" "$STAGE/Payload/"
+          (cd "$STAGE" && zip -qr -y "$GITHUB_WORKSPACE/dist/BezGravityLegacy-unsigned.ipa" Payload)
+          unzip -tq "$GITHUB_WORKSPACE/dist/BezGravityLegacy-unsigned.ipa"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bezgravity-legacy-unsigned
+          path: dist/BezGravityLegacy-unsigned.ipa
+          if-no-files-found: error

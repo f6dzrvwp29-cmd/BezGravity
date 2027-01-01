@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">Multigravity</string>
+    <string name="pair_title">צימוד מכשיר</string>
+    <string name="conversations_title">שיחות</string>
+    <string name="chat_placeholder">שליחת הוראות ל-Multigravity...</string>
+    <string name="send">שליחה</string>
+    <string name="stop">עצירה</string>
+    <string name="proceed">המשך</string>
+    <string name="approve">אישור</string>
+    <string name="reject">דחייה</string>
+    <string name="channel_task_status">התראות משימות Antigravity</string>
+    <string name="channel_task_status_desc">עדכוני סטטוס בזמן אמת, קריאות כלים והשלמת משימות סוכן</string>
+    <string name="channel_live_activity">התראות Live Activity</string>
+    <string name="channel_live_activity_desc">כרטיסי התקדמות דינמיים במסך הנעילה ובשורת המצב</string>
+    <string name="channel_approval">אישורים ואימותים ידניים</string>
+    <string name="channel_approval_desc">התראות בעדיפות גבוהה הדורשות את אישורך או הסכמתך</string>
+    <string name="widget_quota_label">ניטור מכסה</string>
+    <string name="widget_quota_description">עקוב אחר יתרת מכסות 5 שעות ו-7 ימים, ספירה לאחור לאיפוס וצ\'אטים פעילים במסך הבית.</string>
+    <string name="widget_agent_label">צ\'אטים פעילים</string>
+    <string name="widget_agent_description">עקוב אחר אישורים ממתינים ומשימות Agent פעילות במסך הבית וקפוץ ישירות לכל צ\'אט.</string>
+    <string name="widget_action_refresh">רענון</string>
+    <string name="tile_pending_approval_label">ממתין לאישור</string>
+    <string name="tile_quick_new_chat_label">צ\'אט מהיר</string>
+    <string name="tile_active_session_label">הפעלה פעילה</string>
+</resources>

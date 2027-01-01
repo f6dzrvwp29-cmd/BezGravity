@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">Multigravity</string>
+    <string name="pair_title">Parowanie urządzenia</string>
+    <string name="conversations_title">Czaty</string>
+    <string name="chat_placeholder">Wyślij polecenia do Multigravity...</string>
+    <string name="send">Wyślij</string>
+    <string name="stop">Zatrzymaj</string>
+    <string name="proceed">Kontynuuj</string>
+    <string name="approve">Zatwierdź</string>
+    <string name="reject">Odrzuć</string>
+    <string name="channel_task_status">Powiadomienia o zadaniach Antigravity</string>
+    <string name="channel_task_status_desc">Aktualizacje statusu w czasie rzeczywistym, wywołania narzędzi i zakończenie zadań agenta</string>
+    <string name="channel_live_activity">Powiadomienia Live Activity</string>
+    <string name="channel_live_activity_desc">Dynamiczne karty postępu na ekranie blokady i pasku stanu</string>
+    <string name="channel_approval">Zatwierdzenia i potwierdzenia</string>
+    <string name="channel_approval_desc">Priorytetowe alerty wymagające Twojej zgody lub potwierdzenia</string>
+    <string name="widget_quota_label">Monitor limitu</string>
+    <string name="widget_quota_description">Śledź limity 5 godz. i 7 dni, odliczanie resetu oraz aktywne czaty na ekranie głównym.</string>
+    <string name="widget_agent_label">Aktywne czaty</string>
+    <string name="widget_agent_description">Monitoruj oczekujące zatwierdzenia i działające zadania Agenta na ekranie głównym i przechodź od razu do czatu.</string>
+    <string name="widget_action_refresh">Odśwież</string>
+    <string name="tile_pending_approval_label">Do zatwierdzenia</string>
+    <string name="tile_quick_new_chat_label">Szybki czat</string>
+    <string name="tile_active_session_label">Aktywna sesja</string>
+</resources>

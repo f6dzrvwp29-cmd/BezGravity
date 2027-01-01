@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">Multigravity</string>
+    <string name="pair_title">Gandingan Peranti</string>
+    <string name="conversations_title">Sembang</string>
+    <string name="chat_placeholder">Hantar arahan kepada Multigravity...</string>
+    <string name="send">Hantar</string>
+    <string name="stop">Henti</string>
+    <string name="proceed">Teruskan</string>
+    <string name="approve">Luluskan</string>
+    <string name="reject">Tolak</string>
+    <string name="channel_task_status">Pemberitahuan Tugasan Antigravity</string>
+    <string name="channel_task_status_desc">Kemas kini status masa nyata, panggilan alat dan penyelesaian tugasan Ejen</string>
+    <string name="channel_live_activity">Pemberitahuan Live Activity</string>
+    <string name="channel_live_activity_desc">Kad kemajuan dinamik pada skrin kunci dan bar status</string>
+    <string name="channel_approval">Kelulusan &amp; Pengesahan Manual</string>
+    <string name="channel_approval_desc">Amaran keutamaan tinggi yang memerlukan kebenaran atau pengesahan anda</string>
+    <string name="widget_quota_label">Pemantau Kuota</string>
+    <string name="widget_quota_description">Pantau baki kuota 5j &amp; 7h, kiraan detik tetapan semula, dan sembang aktif di skrin utama.</string>
+    <string name="widget_agent_label">Sembang Aktif</string>
+    <string name="widget_agent_description">Pantau kelulusan belum selesai dan tugas Agent yang berjalan di skrin utama, ketik untuk terus ke sembang.</string>
+    <string name="widget_action_refresh">Muat Semula</string>
+    <string name="tile_pending_approval_label">Menunggu Kelulusan</string>
+    <string name="tile_quick_new_chat_label">Sembang Baru</string>
+    <string name="tile_active_session_label">Sesi Aktif</string>
+</resources>

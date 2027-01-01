@@ -1,0 +1,227 @@
+package cockpit
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"runtime"
+	"sync"
+	"time"
+
+	"antigravity-mobile/internal/config"
+	"antigravity-mobile/internal/i18n"
+)
+
+var (
+	schedulerMutex sync.Mutex
+	isSelfHealing  bool
+	backoffUntil   time.Time
+	appStartupWait = 30 * time.Second
+)
+
+// ResetAutoRefreshCooldown clears any active failure backoff cooldown.
+func ResetAutoRefreshCooldown() {
+	schedulerMutex.Lock()
+	backoffUntil = time.Time{}
+	schedulerMutex.Unlock()
+}
+
+// FormatCockpitAlert formats a Cockpit Tools offline or timeout alert in lang ("zh", "zh-Hant", "en", "ja", "tr", "vi", "ko", "pt-BR", "ru", "es", "de", "fr", "id", "th", "it", "pl", "ar", "uk", "he", "ms").
+func FormatCockpitAlert(lang string, port int, timedOut bool) (title, body string) {
+	resolved := i18n.ResolveLang(lang)
+	if timedOut {
+		return i18n.CatFor(resolved, "cockpit.scheduler.cockpit_tools_timed_out"),
+			i18n.CatKVFor(resolved, "cockpit.scheduler.cockpit_tools_127_0_0_1_p1_repeatedl", "p1", port)
+	}
+	return i18n.CatFor(resolved, "cockpit.scheduler.cockpit_tools_offline"),
+		i18n.CatKVFor(resolved, "cockpit.scheduler.cockpit_tools_could_not_be_reached_a", "p1", port)
+}
+
+// StartQuotaAutoRefresher starts a background goroutine that checks whether Cockpit quota cache is stale
+// and triggers Cockpit quota refresh dynamically based on actual data age.
+// If refresh fails due to Cockpit Tools being down, it automatically attempts to launch the app,
+// waits 30 seconds, probes again (up to 2 rounds), and sends an alert via alertFns if still unreachable.
+func StartQuotaAutoRefresher(ctx context.Context, defaultInterval time.Duration, alertFns ...func(title, body string)) {
+	var statusFn func(port int, timedOut bool)
+	if len(alertFns) > 0 && alertFns[0] != nil {
+		cb := alertFns[0]
+		statusFn = func(port int, timedOut bool) {
+			title, body := FormatCockpitAlert(i18n.GetLang(), port, timedOut)
+			cb(title, body)
+		}
+	}
+	StartQuotaAutoRefresherLocalized(ctx, defaultInterval, statusFn)
+}
+
+// StartQuotaAutoRefresherLocalized is like StartQuotaAutoRefresher, but delivers structured
+// (port, timedOut) parameters so callers can localize push alerts per target device language.
+func StartQuotaAutoRefresherLocalized(ctx context.Context, defaultInterval time.Duration, alertCallback func(port int, timedOut bool)) {
+	if defaultInterval <= 0 {
+		defaultInterval = 10 * time.Minute
+	}
+
+	go func() {
+		checkAndRefresh := func() {
+			if config.StrictAntigravityDataDirEnabled() || IsAccountBackendDisabled() || ConfiguredAccountBackendMode() == AccountBackendModePowerTools || ActiveAccountBackendKind() == BackendPowerTools {
+				return
+			}
+			schedulerMutex.Lock()
+			if isSelfHealing {
+				schedulerMutex.Unlock()
+				return
+			}
+			if time.Now().Before(backoffUntil) {
+				schedulerMutex.Unlock()
+				return
+			}
+			schedulerMutex.Unlock()
+
+			targetInterval := GetAutoRefreshInterval(defaultInterval)
+			if targetInterval <= 0 {
+				return
+			}
+			quotas, err := GetQuotas()
+
+			var lastUpdated time.Time
+			if err == nil && quotas != nil && quotas.UpdatedAt > 0 {
+				lastUpdated = time.UnixMilli(quotas.UpdatedAt)
+			}
+
+			now := time.Now()
+			isExpired := lastUpdated.IsZero() || now.Sub(lastUpdated) >= targetInterval
+			if !isExpired {
+				return
+			}
+
+			cfg, err := getCockpitConfig()
+			if err != nil {
+				schedulerMutex.Lock()
+				backoffUntil = time.Now().Add(targetInterval)
+				schedulerMutex.Unlock()
+				return
+			}
+			if cfg.ReportToken == "" || cfg.ReportToken == "change-this-token" || !cfg.ReportEnabled {
+				schedulerMutex.Lock()
+				backoffUntil = time.Now().Add(targetInterval)
+				schedulerMutex.Unlock()
+				return
+			}
+
+			activePort, portErr := ResolveActiveReportPort(cfg.ReportToken, cfg.ReportPort)
+
+			// First check verified report port and execute report query (never leak ReportToken to unverified listeners)
+			var queryErr error
+			if portErr != nil || activePort <= 0 {
+				if portErr != nil {
+					queryErr = portErr
+				} else {
+					queryErr = fmt.Errorf("cockpit report port not resolved")
+				}
+			} else {
+				queryErr = QueryReport(activePort, cfg.ReportToken)
+			}
+
+			if queryErr == nil {
+				schedulerMutex.Lock()
+				backoffUntil = time.Time{}
+				schedulerMutex.Unlock()
+				return
+			}
+
+			// On Linux / headless systems, Cockpit desktop app does not exist; skip GUI relaunch
+			if runtime.GOOS == "linux" {
+				schedulerMutex.Lock()
+				backoffUntil = time.Now().Add(targetInterval)
+				schedulerMutex.Unlock()
+				return
+			}
+
+			// Enter self-healing mode
+			schedulerMutex.Lock()
+			isSelfHealing = true
+			schedulerMutex.Unlock()
+
+			defer func() {
+				schedulerMutex.Lock()
+				isSelfHealing = false
+				schedulerMutex.Unlock()
+			}()
+
+			for round := 1; round <= 2; round++ {
+				slog.Warn(fmt.Sprintf("[Cockpit] ⚠️ Cockpit query error: %v. Attempting auto-launch Cockpit Tools app (Round %d/2)...", queryErr, round))
+
+				if launchErr := LaunchCockpitApp(); launchErr != nil {
+					slog.Warn(fmt.Sprintf("[Cockpit] LaunchCockpitApp (Round %d/2) error", round), "err", launchErr)
+				} else {
+					slog.Info("[Cockpit] 🚀 Cockpit Tools app launch signal sent")
+				}
+
+				slog.Info(fmt.Sprintf("[Cockpit] Waiting %v for Cockpit Tools to initialize (Round %d/2)...", appStartupWait, round))
+				select {
+				case <-ctx.Done():
+					slog.Info("[Cockpit] Auto refresher cancelled during self-healing wait")
+					return
+				case <-time.After(appStartupWait):
+				}
+
+				// Re-resolve active report port after app launch in case port changed.
+				// Never fall back to raw cfg.ReportPort without tokenless verification.
+				var rePortErr error
+				activePort, rePortErr = ResolveActiveReportPort(cfg.ReportToken, cfg.ReportPort)
+
+				slog.Info(fmt.Sprintf("[Cockpit] Probing Cockpit Tools port %d after Round %d launch...", activePort, round))
+				if rePortErr != nil || activePort <= 0 {
+					if rePortErr != nil {
+						queryErr = rePortErr
+					} else {
+						queryErr = fmt.Errorf("cockpit report port not verified after launch")
+					}
+				} else {
+					queryErr = QueryReport(activePort, cfg.ReportToken)
+				}
+
+				if queryErr == nil {
+					slog.Info(fmt.Sprintf("[Cockpit] ✅ Cockpit Tools recovered and quota refreshed successfully on Round %d!", round))
+					schedulerMutex.Lock()
+					backoffUntil = time.Time{}
+					schedulerMutex.Unlock()
+					return
+				}
+				slog.Warn(fmt.Sprintf("[Cockpit] Round %d re-probe failed", round), "err", queryErr)
+			}
+
+			// Both rounds failed: notify via push alert and enter backoff cooldown
+			slog.Error("[Cockpit] ❌ Cockpit Tools failed to recover after 2 launch rounds", "err", queryErr)
+			if alertCallback != nil {
+				reportPort := activePort
+				if reportPort <= 0 {
+					reportPort = cfg.ReportPort
+				}
+				timedOut := activePort > 0 && IsCockpitListening(activePort, 2*time.Second)
+				alertCallback(reportPort, timedOut)
+			}
+
+			schedulerMutex.Lock()
+			backoffUntil = time.Now().Add(targetInterval)
+			schedulerMutex.Unlock()
+			slog.Info(fmt.Sprintf("[Cockpit] Entering %v cooldown before next auto-refresh attempt to prevent log flooding", targetInterval))
+		}
+
+		// Initial check on startup
+		checkAndRefresh()
+
+		// Heartbeat check every 15 seconds
+		heartbeatTicker := time.NewTicker(15 * time.Second)
+		defer heartbeatTicker.Stop()
+
+		for {
+			select {
+			case <-ctx.Done():
+				slog.Info("[Cockpit] Auto refresher stopped")
+				return
+			case <-heartbeatTicker.C:
+				checkAndRefresh()
+			}
+		}
+	}()
+}

@@ -1,0 +1,57 @@
+name: Build iOS artifact
+run-name: Build BezGravity iOS (${{ github.ref_name }})
+on:
+  push:
+    branches: [main]
+    paths: ["ios/**", ".github/workflows/ios-artifact.yml"]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      source_ref:
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: bezgravity-ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  unsigned-ios:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.source_ref || github.sha }}
+          persist-credentials: false
+      - name: Select Xcode 27.3
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_27.3.app/Contents/Developer
+          xcodebuild -version
+          xcodebuild -showsdks
+      - name: Archive unsigned app
+        run: |
+          set -euo pipefail
+          xcodebuild -project ios/Multigravity.xcodeproj -scheme Multigravity \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/mgy-ios-dd" \
+            -archivePath "$RUNNER_TEMP/Multigravity.xcarchive" \
+            CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO archive
+      - name: Package and verify unsigned IPA
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/Multigravity.xcarchive/Products/Applications/Multigravity.app"
+          test -d "$APP"
+          STAGE="$(mktemp -d)"
+          mkdir -p "$STAGE/Payload" "$GITHUB_WORKSPACE/dist"
+          cp -a "$APP" "$STAGE/Payload/Multigravity.app"
+          OUT="$GITHUB_WORKSPACE/dist/BezGravity-unsigned.ipa"
+          (cd "$STAGE" && zip -qr -y "$OUT" Payload)
+          unzip -tq "$OUT"
+          shasum -a 256 "$OUT" > "$GITHUB_WORKSPACE/dist/SHA256SUMS"
+          /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$STAGE/Payload/Multigravity.app/Info.plist"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bezgravity-ios-unsigned
+          path: dist/
+          if-no-files-found: error

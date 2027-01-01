@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">Multigravity</string>
+    <string name="pair_title">Pareamento de Dispositivo</string>
+    <string name="conversations_title">Conversas</string>
+    <string name="chat_placeholder">Envie instruções ao Multigravity...</string>
+    <string name="send">Enviar</string>
+    <string name="stop">Parar</string>
+    <string name="proceed">Continuar</string>
+    <string name="approve">Aprovar</string>
+    <string name="reject">Negar</string>
+    <string name="channel_task_status">Notificações de Tarefas Antigravity</string>
+    <string name="channel_task_status_desc">Atualizações de status em tempo real, chamadas de ferramentas e conclusões de tarefas do Agente</string>
+    <string name="channel_live_activity">Notificações de Atividade ao Vivo</string>
+    <string name="channel_live_activity_desc">Cartões dinâmicos de progresso na tela de bloqueio e na barra de status</string>
+    <string name="channel_approval">Aprovações e Confirmações Manuais</string>
+    <string name="channel_approval_desc">Alertas de alta prioridade que exigem permissão ou confirmação do usuário</string>
+    <string name="widget_quota_label">Monitor de cota</string>
+    <string name="widget_quota_description">Acompanhe saldos de cota de 5h e 7d, contagens regressivas e chats ativos na tela inicial.</string>
+    <string name="widget_agent_label">Conversas ativas</string>
+    <string name="widget_agent_description">Monitore aprovações pendentes e tarefas do Agent em andamento na tela inicial e abra o chat com um toque.</string>
+    <string name="widget_action_refresh">Atualizar</string>
+    <string name="tile_pending_approval_label">Aprovação</string>
+    <string name="tile_quick_new_chat_label">Novo rápido</string>
+    <string name="tile_active_session_label">Sessão ativa</string>
+</resources>

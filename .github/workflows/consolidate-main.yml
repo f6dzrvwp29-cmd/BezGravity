@@ -1,0 +1,47 @@
+name: One-time repository consolidation
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/consolidate-main.yml']
+permissions:
+  contents: read
+jobs:
+  consolidate:
+    # Only the explicitly approved history at the time of this one-off migration.
+    # This guard is intentionally immutable; subsequent pushes cannot run it.
+    if: github.ref == 'refs/heads/main' && github.event.before == 'b5738b7713d29893b39e15536b802be9d67f5377'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Verify the two branches and consolidate atomically
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "f6dzrvwp29-cmd/BezGravity"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          expected_branch=b5738b7713d29893b39e15536b802be9d67f5377
+          refs="$(git ls-remote --heads origin)"
+          test "$(printf '%s\n' "$refs" | wc -l | tr -d ' ')" = 2
+          test "$(printf '%s\n' "$refs" | awk '$2=="refs/heads/main"{print $1}')" = "$GITHUB_SHA"
+          test "$(printf '%s\n' "$refs" | awk '$2=="refs/heads/design/md3-expressive"{print $1}')" = "$expected_branch"
+          test -f LICENSE
+          test -f ios/Multigravity.xcodeproj/project.pbxproj
+          test -f ios-legacy/BezGravityLegacy.xcodeproj/project.pbxproj
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          root="$(printf '%s\n' 'BezGravity — initial source, Material 3 Expressive, Modern and Legacy' | git commit-tree "$tree")"
+          test "$(git rev-list --count "$root")" = 1
+          test "$(git rev-parse "$root^{tree}")" = "$tree"
+          # Both changes succeed together or neither does. No unrelated refs are touched.
+          git push --atomic --force-with-lease="refs/heads/main:$GITHUB_SHA" --force-with-lease="refs/heads/design/md3-expressive:$expected_branch" origin "$root:refs/heads/main" ":refs/heads/design/md3-expressive"
+          refs="$(git ls-remote --heads origin)"
+          test "$(printf '%s\n' "$refs" | wc -l | tr -d ' ')" = 1
+          test "$(printf '%s\n' "$refs" | awk '$2=="refs/heads/main"{print $1}')" = "$root"
+          printf 'Verified one root commit on main: %s\n' "$root"
+          printf 'Source tree unchanged: %s\n' "$tree"
